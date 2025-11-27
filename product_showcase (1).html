@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Product Showcase</title>
+  <style>
+    /* --- Ozon-like clean modern style with animated tabs & gallery --- */
+    *{box-sizing:border-box}
+    :root{
+      --accent:#0d54b9;
+      --muted:#6b7280;
+      --bg:#f2f5f9;
+      --card:#fff;
+      --radius:14px;
+      --shadow:0 12px 42px rgba(2,10,30,0.08);
+    }
+    body{
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+      margin:0;background:var(--bg);color:#111;
+      -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale
+    }
+
+    .container{max-width:1180px;margin:36px auto;padding:0 18px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+    header h1{font-size:1.6rem;margin:0;font-weight:700;color:var(--accent)}
+
+    /* grid */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+    .card{background:var(--card);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(13,46,89,0.06);border:1px solid #e8eef8;transition:transform .18s ease,box-shadow .18s ease}
+    .card:hover{transform:translateY(-6px);box-shadow:0 18px 46px rgba(13,46,89,0.14)}
+    .card img{width:100%;height:170px;object-fit:cover;background:#eef3ff}
+    .body{padding:14px;display:flex;flex-direction:column;gap:10px}
+    .title{font-size:1.02rem;font-weight:700;color:#0b1f33;min-height:44px}
+    .desc{font-size:.94rem;color:var(--muted);min-height:40px}
+    .price-row{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
+    .price{font-weight:800;font-size:1.05rem;color:var(--accent)}
+    .actions{display:flex;gap:8px}
+    .btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:10px;border:0;cursor:pointer;font-size:.95rem}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(13,84,185,0.12)}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(4,12,30,0.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:2000}
+    .modal{background:var(--card);border-radius:16px;max-width:1000px;width:100%;max-height:92vh;overflow:hidden;display:grid;grid-template-columns:1fr 380px;box-shadow:var(--shadow);border:1px solid #e6edf8}
+    @media(max-width:920px){.modal{grid-template-columns:1fr;max-height:95vh}}
+
+    /* gallery */
+    .carousel{padding:18px;display:flex;flex-direction:column;gap:12px}
+    .stage{height:420px;border-radius:12px;background:#f6f9ff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .stage img{max-width:100%;max-height:100%;object-fit:contain}
+    .thumbs{display:flex;gap:8px;overflow-x:auto;padding-top:6px}
+    .thumbs img{width:86px;height:58px;object-fit:cover;border-radius:8px;cursor:pointer;opacity:.75;border:2px solid transparent;transition:all .18s}
+    .thumbs img.selected{opacity:1;border-color:var(--accent);transform:translateY(-3px)}
+
+    .stage-controls{display:flex;gap:8px;align-items:center}
+    .stage-controls .btn{padding:8px 10px}
+
+    /* details column */
+    .details{padding:20px 22px;border-left:1px solid #ecf2fb;display:flex;flex-direction:column;gap:12px}
+    @media(max-width:920px){.details{border-left:0;border-top:1px solid #ecf2fb}}
+    .details .meta{display:flex;align-items:center;gap:12px}
+    .details .muted{color:var(--muted)}
+    .details .price{font-size:1.4rem;color:var(--accent);font-weight:800}
+
+    /* tabs */
+    .tabs{display:flex;gap:8px;border-bottom:1px solid #eef4fb;padding-bottom:8px}
+    .tabs button{background:transparent;border:0;padding:8px 10px;cursor:pointer;color:var(--muted);font-weight:600;transition:color .18s}
+    .tabs button.active{color:var(--accent);border-bottom:3px solid var(--accent);font-weight:800}
+
+    .tab-panel{padding-top:10px;min-height:90px}
+    /* animation helpers */
+    .fade-enter{opacity:0;transform:translateY(6px)}
+    .fade-enter.fade-enter-active{opacity:1;transform:none;transition:opacity .22s ease,transform .22s ease}
+    .fade-exit{opacity:1}
+    .fade-exit.fade-exit-active{opacity:0;transition:opacity .18s ease}
+
+    /* specs table */
+    table.specs{width:100%;border-collapse:collapse}
+    table.specs td{padding:8px 6px;border-bottom:1px dashed #eef4fb;color:#374151}
+    table.specs td:first-child{width:46%;color:var(--muted);font-weight:600}
+
+    /* reviews */
+    .review{padding:8px;border-radius:10px;background:#fbfdff;border:1px solid #eef6ff}
+    .review + .review{margin-top:8px}
+    .stars{color:#f5a623}
+
+    /* small helpers */
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>My Product Showcase</h1>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input placeholder="Поиск по товарам" style="padding:8px 12px;border-radius:10px;border:1px solid #e6eef8;outline:none" />
+        <button class="btn" onclick="openAdmin()">Admin</button>
+      </div>
+    </header>
+
+    <main>
+      <div id="productGrid" class="grid" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <!-- Left: gallery -->
+      <div class="carousel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong id="modalTitle">Product title</strong>
+          <button class="close-btn" aria-label="Close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="stage" id="carouselStage"><img id="stageImage" src="" alt="" /></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div class="stage-controls">
+            <button class="btn" onclick="prevImage()">◀</button>
+            <button class="btn" onclick="nextImage()">▶</button>
+          </div>
+          <div class="thumbs" id="thumbs"></div>
+        </div>
+      </div>
+
+      <!-- Right: details with tabs -->
+      <aside class="details">
+        <div class="meta">
+          <div>
+            <div class="muted">Product</div>
+            <div id="modalShortDesc" style="font-weight:700;color:#0b1f33"></div>
+          </div>
+          <div style="margin-left:auto;text-align:right">
+            <div class="price" id="modalPrice">$0.00</div>
+            <div class="muted" style="font-size:12px">EnglishLab</div>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Product sections">
+          <button class="tab-btn active" data-tab="description" onclick="setActiveTab('description')">Описание</button>
+          <button class="tab-btn" data-tab="specs" onclick="setActiveTab('specs')">Характеристики</button>
+          <button class="tab-btn" data-tab="reviews" onclick="setActiveTab('reviews')">Отзывы</button>
+        </div>
+
+        <div class="tab-panel">
+          <div id="modalDesc" class="panel-content"></div>
+          <div id="modalSpecs" class="panel-content" style="display:none"></div>
+          <div id="modalReviews" class="panel-content" style="display:none"></div>
+        </div>
+
+        <div style="margin-top:auto;display:flex;gap:10px;align-items:center">
+          <a id="buyLink" class="btn" href="#">Купить</a>
+          <button class="btn ghost" onclick="closeModal()">Закрыть</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    /* Products data */
+    const products = [
+      {
+        id: 'p1',
+        title: 'Present Simple vs Present Continuous',
+        shortDesc: 'Разбор различий и практические упражнения для отработки Present Simple и Present Continuous.',
+        price: '$29',
+        images: ['images/present-1.jpg','images/present-2.jpg','images/present-3.jpg'],
+        fullDesc: 'Развернутое объяснение: сравнение форм, сигнальные слова, примеры и упражнения для закрепления навыка. Подходит для уроков и домашних заданий.',
+        specs: {
+          'Формат файла': 'PDF',
+          'Количество страниц': '12',
+          'Уровень': 'A1–B1',
+          'Для кого': 'Учителей и студентов',
+          'Размер файла': '1.2 MB',
+          'Автор': 'EnglishLab'
+        },
+        reviews: [
+          {rating:5,author:'Анна',text:'Отличный материал — понятные объяснения и много практики.'},
+          {rating:4,author:'Иван',text:'Полезно для уроков, но хотелось бы больше аудио-заданий.'}
+        ],
+        buyLink: '#'
+      },
+      {
+        id: 'p2',
+        title: 'to be Present Simple worksheet',
+        shortDesc: 'Всё, что нужно знать о глаголе to be в настоящем времени.',
+        price: '$19',
+        images: ['images/tobe-1.jpg','images/tobe-2.jpg','images/tobe-3.jpg'],
+        fullDesc: 'Краткое, но ёмкое пособие по глаголу to be: формы, отрицания, вопросы и упражнения для печати.',
+        specs: {
+          'Формат файла': 'PDF',
+          'Количество страниц': '8',
+          'Уровень': 'A1',
+          'Для кого': 'Начинающих / школьников',
+          'Размер файла': '850 KB',
+          'Автор': 'EnglishLab'
+        },
+        reviews: [
+          {rating:5,author:'Ольга',text:'Я использую этот рабочий лист на каждом уроке — дети усваивают быстро.'},
+          {rating:4,author:'Мария',text:'Хорошая подача, удобно распечатывать.'}
+        ],
+        buyLink: '#'
+      }
+    ];
+
+    /* Render cards (with images) */
+    const grid = document.getElementById('productGrid');
+    function escapeHtml(s){ return String(s).replace(/[&<>\"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) }
+
+    function renderCards(){
+      grid.innerHTML = '';
+      products.forEach(prod=>{
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}">
+          <div class="body">
+            <div class="title">${escapeHtml(prod.title)}</div>
+            <div class="desc">${escapeHtml(prod.shortDesc)}</div>
+            <div class="price-row">
+              <div class="price">${escapeHtml(prod.price)}</div>
+              <div class="actions">
+                <button class="btn" onclick="openModal('${prod.id}','buy')">Купить</button>
+                <button class="btn ghost" onclick="openModal('${prod.id}','description')">Подробнее</button>
+              </div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      })
+    }
+    renderCards();
+
+    /* Modal logic + gallery + tabs */
+    const backdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const stageImage = document.getElementById('stageImage');
+    const thumbs = document.getElementById('thumbs');
+    const modalShortDesc = document.getElementById('modalShortDesc');
+    const modalPrice = document.getElementById('modalPrice');
+    const buyLink = document.getElementById('buyLink');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalSpecs = document.getElementById('modalSpecs');
+    const modalReviews = document.getElementById('modalReviews');
+
+    let currentProduct = null; let currentImageIndex = 0; let currentPanel = 'description';
+
+    function openModal(productId, activeTab='description'){
+      const prod = products.find(p=>p.id===productId); if(!prod) return;
+      currentProduct = prod; currentImageIndex = 0; currentPanel = activeTab;
+
+      modalTitle.textContent = prod.title;
+      modalShortDesc.textContent = prod.shortDesc;
+      modalPrice.textContent = prod.price;
+      buyLink.href = prod.buyLink || '#';
+
+      // gallery
+      renderGallery(prod.images);
+
+      // fill tabs content
+      showPanelContent(prod);
+
+      // show
+      backdrop.style.display = 'flex'; backdrop.setAttribute('aria-hidden','false');
+
+      // animate to active tab
+      setActiveTab(activeTab);
+      buyLink.focus();
+    }
+
+    function closeModal(){ backdrop.style.display='none'; backdrop.setAttribute('aria-hidden','true'); currentProduct=null }
+
+    function renderGallery(images){
+      stageImage.src = images[0] || '';
+      stageImage.alt = currentProduct ? currentProduct.title : '';
+      thumbs.innerHTML = '';
+      images.forEach((src,i)=>{
+        const t = document.createElement('img'); t.src = src; t.alt = (currentProduct?currentProduct.title:'') + ' ' + (i+1);
+        if(i===0) t.classList.add('selected');
+        t.addEventListener('click', ()=>{ currentImageIndex=i; updateStage(); });
+        thumbs.appendChild(t);
+      })
+    }
+    function updateStage(){ if(!currentProduct) return; const imgs = currentProduct.images; if(imgs.length===0) return; if(currentImageIndex<0) currentImageIndex = imgs.length-1; if(currentImageIndex>=imgs.length) currentImageIndex=0; stageImage.src = imgs[currentImageIndex]; Array.from(thumbs.children).forEach((n,idx)=> n.classList.toggle('selected', idx===currentImageIndex)); }
+    function prevImage(){ currentImageIndex--; updateStage(); }
+    function nextImage(){ currentImageIndex++; updateStage(); }
+
+    // Fill tab panels
+    function showPanelContent(prod){
+      // description
+      modalDesc.innerHTML = '';
+      const p = document.createElement('div'); p.className='fade-enter fade-enter-active'; p.textContent = prod.fullDesc; modalDesc.appendChild(p);
+
+      // specs
+      modalSpecs.innerHTML = '';
+      if(prod.specs){
+        const table = document.createElement('table'); table.className='specs';
+        for(const [k,v] of Object.entries(prod.specs)){
+          const tr = document.createElement('tr'); const td1 = document.createElement('td'); td1.textContent = k; const td2 = document.createElement('td'); td2.textContent = v; tr.appendChild(td1); tr.appendChild(td2); table.appendChild(tr);
+        }
+        modalSpecs.appendChild(table);
+      }
+
+      // reviews
+      modalReviews.innerHTML = '';
+      if(prod.reviews){
+        prod.reviews.forEach(r=>{
+          const d = document.createElement('div'); d.className='review'; d.innerHTML = `<strong>${escapeHtml(r.author)}</strong> <div class="stars">${'⭐'.repeat(r.rating)}</div><div style="margin-top:6px;color:#374151">${escapeHtml(r.text)}</div>`;
+          modalReviews.appendChild(d);
+        })
+      }
+    }
+
+    // Tabs with animation
+    function setActiveTab(tab){
+      currentPanel = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab===tab));
+      // panels
+      const panels = {description: modalDesc, specs: modalSpecs, reviews: modalReviews};
+      Object.keys(panels).forEach(k=>{
+        const el = panels[k];
+        if(k===tab){
+          // enter animation
+          el.style.display='block';
+          el.classList.remove('fade-exit','fade-exit-active');
+          el.classList.add('fade-enter');
+          requestAnimationFrame(()=> el.classList.add('fade-enter-active'));
+          // cleanup after animation
+          setTimeout(()=> el.classList.remove('fade-enter','fade-enter-active'), 300);
+        } else {
+          // exit animation
+          if(el.style.display!=='none'){
+            el.classList.remove('fade-enter','fade-enter-active');
+            el.classList.add('fade-exit');
+            requestAnimationFrame(()=> el.classList.add('fade-exit-active'));
+            setTimeout(()=>{ el.classList.remove('fade-exit','fade-exit-active'); el.style.display='none'; }, 220);
+          } else {
+            el.style.display='none';
+          }
+        }
+      })
+    }
+
+    // click backdrop to close
+    backdrop.addEventListener('click', (e)=>{ if(e.target===backdrop) closeModal(); });
+    // keyboard
+    document.addEventListener('keydown', (e)=>{
+      if(backdrop.style.display==='flex'){
+        if(e.key==='ArrowLeft') prevImage();
+        if(e.key==='ArrowRight') nextImage();
+        if(e.key==='Escape') closeModal();
+      }
+    });
+
+    function openAdmin(){ alert('Admin area') }
+
+    // small polyfill: ensure images exist or use placeholder
+    document.querySelectorAll('.card img, .thumbs img, #stageImage').forEach(img=>{
+      img.addEventListener('error', ()=>{ img.src='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="100%" height="100%" fill="#eef4ff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#8aa2d9" font-size="20">No image</text></svg>' })
+    })
+
+    /* Insert setActiveTab helper at end (kept as requirement in Variant A) */
+    // (already defined above)
+  </script>
+</body>
+</html>
